@@ -96,6 +96,8 @@ fun DetailsScreen(setup: SetupState, onBack: () -> Unit, onPair: () -> Unit, onS
                         }
                     }
                     Toggle(stringResource(R.string.home_pause), policy.paused, app.prefs::setPaused)
+                    Text("MCP (HXZ): POST http://<tailscale-ip>:8765/mcp", style = MuseType.note)
+                    Text(app.mcpToken.token(), style = MuseType.mono)
                 }
                 SectionHeading("03", stringResource(R.string.details_setup))
                 Module {

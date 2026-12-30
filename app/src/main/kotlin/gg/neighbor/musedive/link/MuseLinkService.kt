@@ -26,6 +26,7 @@ import gg.neighbor.musedive.core.link.GadgetConnection
 import gg.neighbor.musedive.core.link.GadgetTools
 import gg.neighbor.musedive.core.link.LinkState
 import gg.neighbor.musedive.cue.Notifications
+import gg.neighbor.musedive.mcp.McpServer
 import gg.neighbor.musedive.cue.WorkNotifier
 import gg.neighbor.musedive.museDive
 import gg.neighbor.musedive.talk.TalkController
@@ -55,6 +56,7 @@ class MuseLinkService : Service() {
     lateinit var talk: TalkController
         private set
     @Volatile private var connection: GadgetConnection? = null
+    private var mcp: McpServer? = null
     private var linkJob: Job? = null
     private var notificationJob: Job? = null
     private val defaultNetwork = DefaultNetwork()
@@ -74,12 +76,14 @@ class MuseLinkService : Service() {
             phone = AccessibilityPhone(this),
             clock = AndroidClock,
             owner = ::ownerPolicy,
-            museConnected = { connection?.session?.isRegistered == true },
+            museConnected = { mcp?.running == true || connection?.session?.isRegistered == true },
             upload = ::upload,
             listener = work,
             trace = app.status.trace,
         )
         talk = TalkController(this, scope, { connection?.session }, { connection?.record?.nodeId }, work::replied)
+        // HXZ fork: in-house MCP transport; gadget pairing is no longer required to operate the phone.
+        mcp = McpServer(this, dispatcher) { app.mcpToken.token() }.also { runCatching { it.start() } }
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
         // However the owner pauses (the Home switch, the notification, withdrawing consent), what runs stops at once.
         scope.launch {
@@ -128,6 +132,7 @@ class MuseLinkService : Service() {
         running.value = false
         micReady.value = false
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) }
+        mcp?.stop()
         talk.shutdown()
         dispatcher.stopAll()
         scope.cancel()

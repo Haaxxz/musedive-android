@@ -8,17 +8,39 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "gg.neighbor.musedive"
+        applicationId = "gg.neighbor.musedive.hxz"
         // 26: notification channels, startForegroundService and continued gestures (DESIGN.md "SDK levels").
         minSdk = 26
         targetSdk = 36
         versionCode = 103
-        versionName = "0.1.3"
+        versionName = "0.1.3-hxz1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+
+    // HXZ fork: stable signing from CI secrets (KEYSTORE_*), debug fallback when absent.
+    signingConfigs {
+        create("stable") {
+            val ks = System.getenv("KEYSTORE_FILE")
+            if (!ks.isNullOrBlank() && file(ks).exists()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (System.getenv("KEYSTORE_FILE")?.let { file(it).exists() } == true) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
+        }
         release {
+            if (System.getenv("KEYSTORE_FILE")?.let { file(it).exists() } == true) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
             isMinifyEnabled = true
             vcsInfo.include = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
