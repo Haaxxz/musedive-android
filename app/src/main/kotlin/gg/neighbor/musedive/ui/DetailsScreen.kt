@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import android.widget.Toast
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -96,10 +100,21 @@ fun DetailsScreen(setup: SetupState, onBack: () -> Unit, onPair: () -> Unit, onS
                         }
                     }
                     Toggle(stringResource(R.string.home_pause), policy.paused, app.prefs::setPaused)
-                    Text("MCP (HXZ): POST http://<tailscale-ip>:8765/mcp", style = MuseType.note)
                     var mcpToken by remember { mutableStateOf(app.mcpToken.token()) }
-                    Text(mcpToken, style = MuseType.mono)
-                    Key("Regenerate MCP token", { mcpToken = app.mcpToken.rotate() })
+                    val clipboard = LocalClipboardManager.current
+                    SelectionContainer {
+                        Text("MCP (HXZ): POST http://<tailscale-ip>:8765/mcp", style = MuseType.note)
+                    }
+                    SelectionContainer {
+                        Text(mcpToken, style = MuseType.mono)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Key("Copy MCP token", {
+                            clipboard.setText(AnnotatedString(mcpToken))
+                            Toast.makeText(context, "Token copied", Toast.LENGTH_SHORT).show()
+                        })
+                        Key("Regenerate MCP token", { mcpToken = app.mcpToken.rotate() })
+                    }
                 }
                 SectionHeading("03", stringResource(R.string.details_setup))
                 Module {
