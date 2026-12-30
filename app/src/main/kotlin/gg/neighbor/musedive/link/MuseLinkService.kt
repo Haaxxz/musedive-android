@@ -171,7 +171,8 @@ class MuseLinkService : Service() {
         while (true) {
             val record = app.pairing.load()
             if (record == null) {
-                app.status.link.value = AppStatus.Link.NotPaired
+                // HXZ fork: unpaired is a valid running state — MCP transport serves the phone.
+                app.status.link.value = AppStatus.Link.Ready
                 // Still "paired" after a failed load means the Keystore had a transient error: try again shortly.
                 if (app.pairing.paired.value) delay(LOAD_RETRY_MS) else app.pairing.paired.first { it }
                 continue

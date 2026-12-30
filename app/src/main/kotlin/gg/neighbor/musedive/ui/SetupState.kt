@@ -27,8 +27,9 @@ data class SetupState(
     val battery: Boolean,
     val paired: Boolean,
 ) {
-    /** Enough for Muse to use the phone; the rest only makes it nicer. */
-    val essentials: Boolean get() = agreed && accessibility && paired
+    /** Enough for Muse to use the phone; the rest only makes it nicer.
+     * HXZ fork: gadget pairing is optional — the in-house MCP transport needs no pairing. */
+    val essentials: Boolean get() = agreed && accessibility
 
     companion object {
         fun read(context: Context): SetupState {
